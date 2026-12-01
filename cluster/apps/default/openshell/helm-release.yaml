@@ -1,6 +1,8 @@
 ---
-# NVIDIA OpenShell gateway. Chart is published to GHCR as OCI only, so use
+# NVIDIA OpenShell gateway. Chart is published as OCI only, so use
 # OpenShell's own OCIRepository + chartRef (same pattern as buzz).
+# From v0.1.10 the chart is renamed helm-chart -> openshell and moved from
+# ghcr.io/nvidia/openshell to quay.io/ai-openshell; releases upgrade in place.
 # Requires the Agent Sandbox controller/CRD from cluster/core/agent-sandbox.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
@@ -8,12 +10,12 @@ metadata:
   name: openshell
 spec:
   interval: 15m
-  url: oci://ghcr.io/nvidia/openshell/helm-chart
+  url: oci://quay.io/ai-openshell/charts/openshell
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: "0.1.7"
+    tag: "0.1.10"
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
