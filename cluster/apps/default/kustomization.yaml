@@ -10,3 +10,4 @@ resources:
   - openshell
   - open-webui
   - searxng
+  - hermes-browser

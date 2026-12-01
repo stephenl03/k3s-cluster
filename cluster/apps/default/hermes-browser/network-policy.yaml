@@ -1,0 +1,96 @@
+---
+# CDP has no authentication: whoever reaches it controls the browser and every
+# account signed in to it. Deny everything, then allow only what is needed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# OpenShell 0.1.10 sends all sandbox traffic from the supervisor pod, not the
+# workload pod. The supervisor pod name changes on sandbox recreate, so this
+# allows any supervisor; the OpenShell sandbox policy limits which sandbox.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: openshell-to-cdp
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kasm-chrome
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshell
+          podSelector:
+            matchLabels:
+              openshell.ai/boundary-role: supervisor
+      ports:
+        - port: 9223
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: traefik-to-vnc
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kasm-chrome
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+              app.kubernetes.io/instance: traefik-kube-system
+      ports:
+        - port: 6901
+          protocol: TCP
+---
+# DNS plus the public internet only. No pod, service, node or home LAN
+# addresses, so the agent's browser cannot reach internal services (SSRF).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kasm-chrome-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kasm-chrome
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 127.0.0.0/8

@@ -1,0 +1,71 @@
+---
+# KasmVNC (human view and takeover). LAN only. The CDP port is never exposed.
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: kasm-vnc
+spec:
+  insecureSkipVerify: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: lan-only
+spec:
+  ipAllowList:
+    sourceRange:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kasm-chrome
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: hermes-browser-lan-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: &host "browser.k8s.${SECRET_DOMAIN}"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kasm-chrome-vnc
+                port:
+                  name: vnc
+  tls:
+    - hosts:
+        - *host
+      secretName: kasm-chrome-tls
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kasm-chrome-temp
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: hermes-browser-lan-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: &host "browser-temp.k8s.${SECRET_DOMAIN}"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kasm-chrome-temp-vnc
+                port:
+                  name: vnc
+  tls:
+    - hosts:
+        - *host
+      secretName: kasm-chrome-temp-tls
