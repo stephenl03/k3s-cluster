@@ -7,3 +7,12 @@ resources:
   - helm-release.yaml
   - network-policy.yaml
   - lan-access.yaml
+  - policy-sync.yaml
+configMapGenerator:
+  - name: openshell-policies
+    files:
+      - policies/hermes.yaml
+    options:
+      annotations:
+        # Policy files are applied verbatim; never let Flux envsubst touch them.
+        kustomize.toolkit.fluxcd.io/substitute: disabled

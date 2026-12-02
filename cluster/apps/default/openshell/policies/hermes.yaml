@@ -1,0 +1,138 @@
+# OpenShell sandbox policy for sandbox "hermes" (file name = sandbox name).
+# Applied by the openshell-policy-sync CronJob (policy-sync.yaml) with
+# `openshell policy set hermes --policy hermes.yaml --wait` every 5 minutes;
+# live CLI changes are reverted. Change access with a PR to this file.
+# This is the BASE policy: provider rules (_provider_*) are composed by the
+# gateway from attached providers and are not listed here.
+# Started from openshell-containers images/hermes/config/policy.yaml.
+version: 1
+
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /usr
+    - /lib
+    - /opt
+    - /proc
+    - /dev/urandom
+    - /etc
+    - /var/log
+  read_write:
+    - /sandbox
+    - /tmp
+    - /dev/null
+    # PTY devices: terminal.backend local and the prompt_toolkit REPL open
+    # /dev/ptmx -> /dev/pts/ptmx and /dev/pts/<n>. Grant the directory, not
+    # the /dev/ptmx symlink (NemoClaw #4513).
+    - /dev/pts
+
+landlock:
+  compatibility: best_effort
+
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
+
+network_policies:
+  # PyPI, read-only: pip/uv installs of skill or plugin dependencies.
+  pypi:
+    name: pypi
+    endpoints:
+      - host: pypi.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+      - host: files.pythonhosted.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+    binaries:
+      - { path: /usr/local/bin/uv }
+      - { path: /usr/bin/python3* }
+      - { path: /opt/hermes/.venv/** }
+      - { path: /opt/uv-python/** }
+
+  # Nous Research docs host, GET only: Hermes refreshes its plugin catalog
+  # (including the removed-plugin kill list) from
+  # https://hermes-agent.nousresearch.com/docs/api/plugin-catalog.json, which
+  # 301s to GitHub Pages. Without it Hermes falls back to the in-tree copy.
+  nous_research:
+    name: nous_research
+    endpoints:
+      - host: hermes-agent.nousresearch.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/docs/api/**" }
+      - host: nousresearch.github.io
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+    binaries:
+      - { path: /opt/hermes/.venv/** }
+      - { path: /opt/uv-python/** }
+
+  # Kasm Chrome browsers on k3s (namespace hermes-browser), driven over CDP.
+  # Plain L4: CDP is a WebSocket. Pinned Service clusterIPs (Chrome rejects
+  # DNS Host headers). kasm-chrome keeps logins; kasm-chrome-temp is wiped on
+  # restart and is Hermes's default (BROWSER_CDP_URL). Hermes also needs
+  # browser.allow_private_urls: true, because OpenShell DNS returns 198.18.x.x.
+  hermes_browser:
+    name: hermes_browser
+    endpoints:
+      - host: '10.43.200.10'
+        port: 9222
+        allowed_ips: ['10.43.200.10/32']
+    binaries:
+      - { path: /usr/bin/python3 }
+      - { path: /usr/local/bin/python }
+      - { path: /opt/hermes/.venv/** }
+      - { path: /opt/uv-python/** }
+      - { path: /sandbox/.venv/** }
+
+  hermes_browser_temp:
+    name: hermes_browser_temp
+    endpoints:
+      - host: '10.43.200.11'
+        port: 9222
+        allowed_ips: ['10.43.200.11/32']
+    binaries:
+      - { path: /usr/bin/python3 }
+      - { path: /usr/local/bin/python }
+      - { path: /opt/hermes/.venv/** }
+      - { path: /opt/uv-python/** }
+      - { path: /sandbox/.venv/** }
+
+  github_git:
+    name: github-git
+    endpoints:
+      - host: github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**/info/refs*" }
+          - allow: { method: POST, path: "/**/git-upload-pack" }
+          # Uncomment to allow push:
+          # - allow: { method: POST, path: "/**/git-receive-pack" }
+    binaries:
+      - { path: /usr/bin/git }
+      - { path: /usr/lib/git-core/git-remote-https }
+
+  github_rest_api:
+    name: github-rest-api
+    endpoints:
+      - host: api.github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - { path: /usr/bin/gh }

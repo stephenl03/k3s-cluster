@@ -1,0 +1,74 @@
+---
+# GitOps for OpenShell sandbox policies. Every 5 minutes this applies each
+# policies/<sandbox>.yaml with `openshell policy set <sandbox> --wait`.
+# Unchanged policies are a no-op ("Policy unchanged"); live CLI edits are
+# reverted. The pod reaches the plaintext gateway Service from inside this
+# namespace (network-policy.yaml allows same-namespace pods; no credentials).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: openshell-policy-sync
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 240
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: openshell-policy-sync
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: ghcr.io/stephenl03/openshell-cli:0.1.10@sha256:4c519b90cc273cc25dc40ea8349dffc19c65667f6b95db822c9373cf446f966a
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -u
+                  os() { openshell --gateway-endpoint http://openshell.openshell.svc:8080 "$@"; }
+                  # kube-router admits a new pod to the gateway's
+                  # same-namespace allow list ~5-10 s after it starts.
+                  for i in $(seq 1 12); do os sandbox list >/dev/null 2>&1 && break; sleep 5; done
+                  rc=0
+                  for f in /policies/*.yaml; do
+                    name=$(basename "$f" .yaml)
+                    echo "== $name"
+                    os policy set "$name" --policy "$f" --wait || rc=1
+                  done
+                  exit $rc
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: policies
+                  mountPath: /policies
+                  readOnly: true
+                - name: home
+                  mountPath: /home/openshell
+          volumes:
+            - name: policies
+              configMap:
+                name: openshell-policies
+            - name: home
+              emptyDir: {}
