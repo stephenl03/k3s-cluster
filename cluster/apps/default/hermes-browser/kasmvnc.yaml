@@ -1,5 +1,5 @@
 # Replaces the image's /etc/kasmvnc/kasmvnc.yaml (same settings, with literal
-# paths because Flux substitutes ${...}) plus a looser brute-force lockout.
+# paths because Flux post-build substitutes dollar-brace variables) plus a looser brute-force lockout.
 # All LAN clients reach the pod from one SNAT address (the node's flannel IP),
 # and a browser's first unauthenticated requests count as failures, so the
 # default (5 failures) blacklisted every client. The site is LAN-only and the
