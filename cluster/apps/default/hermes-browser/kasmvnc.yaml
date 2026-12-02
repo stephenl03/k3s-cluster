@@ -1,0 +1,22 @@
+# Replaces the image's /etc/kasmvnc/kasmvnc.yaml (same settings, with literal
+# paths because Flux substitutes ${...}) plus a looser brute-force lockout.
+# All LAN clients reach the pod from one SNAT address (the node's flannel IP),
+# and a browser's first unauthenticated requests count as failures, so the
+# default (5 failures) blacklisted every client. The site is LAN-only and the
+# password is 32 random characters.
+network:
+  ssl:
+    pem_certificate: /home/kasm-user/.vnc/self.pem
+    pem_key: /home/kasm-user/.vnc/self.pem
+  udp:
+    public_ip: 127.0.0.1
+runtime_configuration:
+  allow_override_standard_vnc_server_settings: true
+  allow_override_list:
+    - pointer.enabled
+server:
+  allow_environment_variables_to_override_config_settings: true
+security:
+  brute_force_protection:
+    blacklist_threshold: 1000
+    blacklist_timeout: 10

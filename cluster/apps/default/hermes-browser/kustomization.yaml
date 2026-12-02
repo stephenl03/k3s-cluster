@@ -9,3 +9,7 @@ resources:
   - kasm-chrome-temp.yaml
   - ingress.yaml
   - network-policy.yaml
+configMapGenerator:
+  - name: kasmvnc-config
+    files:
+      - kasmvnc.yaml
