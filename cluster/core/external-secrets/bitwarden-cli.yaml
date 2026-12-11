@@ -35,7 +35,7 @@ spec:
       containers:
         - name: bitwarden-cli
           # renovate: datasource=docker depName=ghcr.io/charlesthomas/bitwarden-cli
-          image: ghcr.io/charlesthomas/bitwarden-cli:2026.6.0@sha256:f8da73df51c6614b1439991a99132e3f1dfe3526a64978392650e72e82400398
+          image: ghcr.io/charlesthomas/bitwarden-cli:2026.6.0@sha256:938bf19eefd862ee5b2a87512c9531fbb442c4a925d87a2ac383f1ab21062dd0
           imagePullPolicy: IfNotPresent
           command:
             - /bin/bash
@@ -127,7 +127,7 @@ spec:
         # liveness probe; here a failed sync retries instead of killing the pod.
         - name: vault-sync
           # renovate: datasource=docker depName=ghcr.io/charlesthomas/bitwarden-cli
-          image: ghcr.io/charlesthomas/bitwarden-cli:2026.6.0@sha256:f8da73df51c6614b1439991a99132e3f1dfe3526a64978392650e72e82400398
+          image: ghcr.io/charlesthomas/bitwarden-cli:2026.6.0@sha256:938bf19eefd862ee5b2a87512c9531fbb442c4a925d87a2ac383f1ab21062dd0
           imagePullPolicy: IfNotPresent
           command:
             - /bin/bash
