@@ -16,6 +16,17 @@ spec:
         name: jetstack-charts
         namespace: flux-system
   values:
+    image:
+      tag: v1.20.2
+      digest: sha256:fe0623d7d04a382c888f03343a3a2da716e0d96ad3d5d790c0ebcbcb2a4329a5
+    webhook:
+      image:
+        tag: v1.20.2
+        digest: sha256:baf651128b9f05c426cbd5e60e2036bf382c99ca270f49d0757d6f7d2452f4e5
+    cainjector:
+      image:
+        tag: v1.20.2
+        digest: sha256:6f5a644135887b2aa7d5cc145072fa56421560e3586ff1f184358022d490f4e1
     installCRDs: false
     extraArgs:
       - --dns01-recursive-nameservers=1.1.1.1:53
