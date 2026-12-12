@@ -25,6 +25,13 @@ spec:
     cleanupOnFail: true
     remediation:
       retries: 5
+  # Keep the chart's semver comparisons independent of the image digest.
+  postRenderers:
+    - kustomize:
+        images:
+          - name: docker.io/qdrant/qdrant
+            newTag: v1.18.2
+            digest: sha256:75eab8c4ba42096724fdcfde8b4de0b5713d529dde32f285a1f86fdcb2c9e50c
   values:
     replicaCount: 1
     config:
