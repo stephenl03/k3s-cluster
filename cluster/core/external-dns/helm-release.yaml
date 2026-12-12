@@ -73,6 +73,9 @@ spec:
           initialDelaySeconds: 10
           timeoutSeconds: 5
     extraArgs:
+      # ExternalDNS v0.21 adds read and write timeouts for webhook requests.
+      # Allow 40s total for a slow UniFi response within the 1m sync interval.
+      - --webhook-provider-read-timeout=30s
       - --ignore-ingress-tls-spec
     resources:
       requests:
