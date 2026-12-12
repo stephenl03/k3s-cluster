@@ -12,3 +12,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.9/sandbox.yaml
+images:
+  - name: registry.k8s.io/agent-sandbox/agent-sandbox-controller
+    newTag: v1.0.9
+    digest: sha256:ef1a1a3076afc996e711c44b388fbb7ffb7cd6858953d7e685166b299d77bd38
