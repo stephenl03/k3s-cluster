@@ -6,4 +6,5 @@ resources:
   - unpoller
   - kube-prometheus-stack
   - loki
+  - alloy
   - promtail
