@@ -31,14 +31,14 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/onedr0p/radarr
+              repository: ghcr.io/home-operations/radarr
               tag: 5.20.1.9773
             env:
               TZ: "${TIMEZONE}"
-              RADARR__INSTANCE_NAME: Radarr
-              RADARR__LOG_LEVEL: info
+              RADARR__APP__INSTANCENAME: Radarr
+              RADARR__LOG__LEVEL: info
               RADARR__APPLICATION_URL: "https://movies.k8s.${SECRET_DOMAIN}"
-              RADARR__PORT: &port 80
+              RADARR__SERVER__PORT: &port 80
             resources:
               requests:
                 memory: 350Mi
