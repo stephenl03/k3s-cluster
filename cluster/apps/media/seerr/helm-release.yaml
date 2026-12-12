@@ -34,6 +34,9 @@ spec:
       registry: ghcr.io
       repository: seerr-team/seerr
       tag: v3.3.0
+      sha: "c92d2dc117f62185e7bcb88cd56efd374ea79210eaf433275449e8d5988eb5a8"
+    securityContext:
+      readOnlyRootFilesystem: true
     extraEnv:
       - name: TZ
         value: "${TIMEZONE}"
@@ -64,6 +67,10 @@ spec:
         # Preserve the existing Overseerr app data during the replacement.
         existingClaim: overseerr
     volumes:
+      - name: next-cache
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}
       - name: nas-nfs-movies
         nfs:
           server: 172.16.10.145
@@ -73,6 +80,10 @@ spec:
           server: 172.16.10.145
           path: /mnt/storage-x/TVShows
     volumeMounts:
+      - name: next-cache
+        mountPath: /app/.next/cache
+      - name: tmp
+        mountPath: /tmp
       - name: nas-nfs-movies
         mountPath: /movies
       - name: nfs-nas-tv
