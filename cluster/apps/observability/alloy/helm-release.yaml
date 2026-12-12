@@ -150,8 +150,6 @@ spec:
           loki.source.file "pods" {
             targets       = local.file_match.pods.targets
             forward_to    = [loki.process.cri.receiver]
-            // Bootstrap alongside Promtail without replaying existing files.
-            tail_from_end = true
           }
 
           loki.process "cri" {
