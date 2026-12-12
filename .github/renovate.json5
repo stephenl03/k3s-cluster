@@ -1,8 +1,7 @@
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   semanticCommits: 'enabled',
-  dependencyDashboard: true,
-  dependencyDashboardTitle: 'Renovate Dashboard',
+  dependencyDashboard: { enabled: true, title: "Renovate Dashboard" },
   suppressNotifications: [
     'prIgnoreNotification',
   ],
@@ -54,6 +53,14 @@
     },
   ],
   packageRules: [
+    {
+      description: 'Propose immutable image references for Kubernetes workloads and Helm values',
+      matchManagers: ['kubernetes', 'helm-values', 'kustomize'],
+      matchDatasources: ['docker'],
+      matchFileNames: ['cluster/**', '!cluster/base/**', '!cluster/crds/**'],
+      pinDigests: true,
+      automerge: false,
+    },
     {
       matchDatasources: [
         'helm',
