@@ -76,6 +76,29 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           path: default
 
+      - name: Expand inline OCI sources for flux-local
+        if: matrix.resources == 'helmrelease'
+        shell: bash
+        run: |
+          # flux-local 8.x expects OCIRepository + chartRef. Expand inline
+          # sources only in the temporary checkouts used for the Helm diff.
+          find pull/cluster/apps default/cluster/apps -name helm-release.yaml -print0 |
+          while IFS= read -r -d '' file; do
+            grep -q 'kind: OCIRepository' "$file" || continue
+            yq -o=json "$file" | jq '
+              if .kind == "HelmRelease" and .spec.chart.kind == "OCIRepository" then
+                (.metadata.namespace + "-" + .metadata.name) as $name |
+                {
+                  apiVersion: "source.toolkit.fluxcd.io/v1", kind: "OCIRepository",
+                  metadata: {name: $name, namespace: .metadata.namespace},
+                  spec: ({interval: .spec.interval} + .spec.chart.spec)
+                },
+                (del(.spec.chart) | .spec.chartRef = {kind: "OCIRepository", name: $name})
+              else . end
+            ' | yq -p=json -P > "$file.tmp"
+            mv "$file.tmp" "$file"
+          done
+
       - name: Run flux-local diff
         uses: docker://ghcr.io/allenporter/flux-local:v8.3.0
         with:
