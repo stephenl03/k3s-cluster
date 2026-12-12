@@ -164,6 +164,9 @@ spec:
               value: mempalace
             - name: MEMPALACE_EMBEDDING_DEVICE
               value: cpu
+            # Keep the HTTP server running between MCP sessions.
+            - name: MEMPALACE_MCP_IDLE_HOURS
+              value: "0"
             - name: MEMPALACE_EAGER_WARMUP
               value: "1"
           ports:

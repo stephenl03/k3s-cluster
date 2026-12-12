@@ -8,16 +8,13 @@ spec:
   dependsOn:
   - name: longhorn
     namespace: longhorn-system
-  interval: 15m
+  interval: 1h
   chart:
+    kind: OCIRepository
     spec:
-      # renovate: registryUrl=https://bjw-s-labs.github.io/helm-charts/
-      chart: app-template
-      version: 5.0.1
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
   install:
     createNamespace: true
     remediation:
@@ -28,20 +25,55 @@ spec:
   values:
     controllers:
       sonarr:
+        annotations:
+          reloader.stakater.com/auto: "true"
         containers:
           app:
             image:
-              repository: ghcr.io/onedr0p/sonarr
-              tag: 4.0.14.2938
+              repository: ghcr.io/home-operations/sonarr
+              tag: 4.0.20.3012@sha256:1f19eb5e0f421418c1a956bbe01310a0141423afe28bd9a4b1dcb8629ff2bce2
             env:
               TZ: "${TIMEZONE}"
-              SONARR__INSTANCE_NAME: Sonarr
-              SONARR__LOG_LEVEL: info
+              SONARR__APP__INSTANCENAME: Sonarr
+              SONARR__LOG__LEVEL: info
               SONARR__APPLICATION_URL: "https://tv.k8s.${SECRET_DOMAIN}"
-              SONARR__PORT: &port 80
-            envFrom:
-              - secretRef:
-                  name: *app
+              SONARR__SERVER__PORT: &port 80
+              SONARR__AUTH__APIKEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: *app
+                    key: SONARR__API_KEY
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: &ping
+                    path: /ping
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *ping
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *ping
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             resources:
               requests:
                 memory: 350Mi
@@ -50,6 +82,7 @@ spec:
                 memory: 500Mi
     defaultPodOptions:
       securityContext:
+        runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
@@ -80,6 +113,10 @@ spec:
               - *host
             secretName: sonarr-tls
     persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
       config:
         existingClaim: *app
         globalMounts:

@@ -8,16 +8,13 @@ spec:
   dependsOn:
   - name: longhorn
     namespace: longhorn-system
-  interval: 15m
+  interval: 1h
   chart:
+    kind: OCIRepository
     spec:
-      # renovate: registryUrl=https://bjw-s-labs.github.io/helm-charts/
-      chart: app-template
-      version: 5.0.1
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
   install:
     createNamespace: true
     remediation:
@@ -31,14 +28,45 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/onedr0p/radarr
-              tag: 5.20.1.9773
+              repository: ghcr.io/home-operations/radarr
+              tag: 7.0.3.10918@sha256:55d3cf8a4c4c531bb8b5c1ba88eb270d4435e01e228fbdb16cdfc910a17e3b06
             env:
               TZ: "${TIMEZONE}"
-              RADARR__INSTANCE_NAME: Radarr
-              RADARR__LOG_LEVEL: info
+              RADARR__APP__INSTANCENAME: Radarr
+              RADARR__LOG__LEVEL: info
               RADARR__APPLICATION_URL: "https://movies.k8s.${SECRET_DOMAIN}"
-              RADARR__PORT: &port 80
+              RADARR__SERVER__PORT: &port 80
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: &ping
+                    path: /ping
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *ping
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *ping
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             resources:
               requests:
                 memory: 350Mi
@@ -47,6 +75,7 @@ spec:
                 memory: 500Mi
     defaultPodOptions:
       securityContext:
+        runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
@@ -77,6 +106,10 @@ spec:
               - *host
             secretName: radarr-tls
     persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
       config:
         existingClaim: *app
         globalMounts:

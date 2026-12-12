@@ -8,16 +8,13 @@ spec:
   dependsOn:
     - name: longhorn
       namespace: longhorn-system
-  interval: 15m
+  interval: 1h
   chart:
+    kind: OCIRepository
     spec:
-      # renovate: registryUrl=https://bjw-s-labs.github.io/helm-charts/
-      chart: app-template
-      version: 5.0.1
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
   install:
     createNamespace: true
     remediation:
@@ -30,19 +27,31 @@ spec:
       nzbget:
         containers:
           app:
-            image:
+            image: &nzbgetImage
               repository: lscr.io/linuxserver/nzbget
-              tag: latest
+              tag: v26.3-ls266@sha256:f9fcc04ca26aa113a2b97aeeb90f1f8c4370234e0b620604422e19c209270ffd
             env:
               TZ: "${TIMEZONE}"
+            securityContext: &restricted
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             resources:
               requests:
                 memory: 300Mi
                 cpu: 100m
               limits:
                 memory: 4000Mi
+        # s6 requires /run to be owned by the container UID.
+        initContainers:
+          prepare-run:
+            image: *nzbgetImage
+            command: ["/bin/mkdir", "-p", "-m", "0755", "/work/s6"]
+            securityContext: *restricted
     defaultPodOptions:
       securityContext:
+        runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
@@ -74,11 +83,28 @@ spec:
               - *host
             secretName: nzbget-tls
     persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      run:
+        type: emptyDir
+        advancedMounts:
+          nzbget:
+            prepare-run:
+              - path: /work
+            app:
+              - path: /run
+                subPath: s6
       config:
         existingClaim: *app
-        globalMounts:
-          - path: /config
+        advancedMounts:
+          nzbget:
+            app:
+              - path: /config
       downloads:
         existingClaim: nzbget-downloads
-        globalMounts:
-          - path: /downloads
+        advancedMounts:
+          nzbget:
+            app:
+              - path: /downloads

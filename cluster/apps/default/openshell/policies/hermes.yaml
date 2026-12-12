@@ -110,6 +110,19 @@ network_policies:
       - { path: /opt/uv-python/** }
       - { path: /sandbox/.venv/** }
 
+  # rsync over SSH to the TrueNAS box (user hermes, dataset storage-x/hermes at
+  # /mnt/storage-x/hermes). Key in /sandbox/.ssh/truenas_hermes, host alias
+  # "truenas" in /sandbox/.ssh/config. rsync spawns ssh, so both are listed.
+  truenas_rsync:
+    name: truenas_rsync
+    endpoints:
+      - host: '172.16.10.145'
+        port: 22
+        allowed_ips: ['172.16.10.145/32']
+    binaries:
+      - { path: /usr/bin/ssh }
+      - { path: /usr/bin/rsync }
+
   github_git:
     name: github-git
     endpoints:

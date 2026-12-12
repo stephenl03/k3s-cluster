@@ -8,17 +8,13 @@ spec:
   dependsOn:
     - name: longhorn
       namespace: longhorn-system
-  interval: 15m
+  interval: 1h
   chart:
+    kind: OCIRepository
     spec:
-      # renovate: registryUrl=https://bjw-s-labs.github.io/helm-charts/
-      chart: app-template
-      version: 5.0.1
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
-      interval: 15m
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
   install:
     remediation:
       retries: 5
@@ -33,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/atuinsh/atuin
-              tag: 18.16.1@sha256:9d4d79507b51be6d292b218f5cc791d79ca0a72f51ab48f786b091bd6eafb39f
+              tag: 18.28.0@sha256:a48cb1a4821244db2e6c5dd05016acacc95fa0a0f2a4c0083c6e879bee28d80a
             args:
               - start
             env:

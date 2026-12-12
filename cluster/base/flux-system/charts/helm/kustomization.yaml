@@ -28,5 +28,4 @@ resources:
   - traefik-charts.yaml
   - kured-charts.yaml
   - longhorn-charts.yaml
-  - bjw-s-charts.yaml
   - rustfs-charts.yaml
