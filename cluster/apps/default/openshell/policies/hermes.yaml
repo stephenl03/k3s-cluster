@@ -149,3 +149,30 @@ network_policies:
         access: read-only
     binaries:
       - { path: /usr/bin/gh }
+
+  # Hugging Face: model/dataset downloads (GET/HEAD only). The /resolve/ URLs
+  # 302-redirect to cdn-lfs.huggingface.co for LFS blobs, so both hosts are
+  # needed. Binaries: curl, python3, and the venvs (hf CLI installed via uv).
+  huggingface:
+    name: huggingface
+    endpoints:
+      - host: huggingface.co
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: HEAD, path: "/**" }
+      - host: cdn-lfs.huggingface.co
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: HEAD, path: "/**" }
+    binaries:
+      - { path: /usr/bin/curl }
+      - { path: /usr/bin/python3* }
+      - { path: /opt/hermes/.venv/** }
+      - { path: /opt/uv-python/** }
+      - { path: /sandbox/.venv/** }
