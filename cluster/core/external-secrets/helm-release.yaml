@@ -23,6 +23,17 @@ spec:
     remediation:
       retries: 5
   values:
+    image:
+      repository: ghcr.io/external-secrets/external-secrets
+      tag: v2.6.0@sha256:b8ffd3cf43132989711bcbdd8c364d6fd3af2d77b113bef0acb25d4bb8657a95
+    webhook:
+      image:
+        repository: ghcr.io/external-secrets/external-secrets
+        tag: v2.6.0@sha256:b8ffd3cf43132989711bcbdd8c364d6fd3af2d77b113bef0acb25d4bb8657a95
+    certController:
+      image:
+        repository: ghcr.io/external-secrets/external-secrets
+        tag: v2.6.0@sha256:b8ffd3cf43132989711bcbdd8c364d6fd3af2d77b113bef0acb25d4bb8657a95
     installCRDs: false
     bitwarden-sdk-server:
       enabled: false
