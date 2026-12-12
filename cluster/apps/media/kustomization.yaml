@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - downloads-pvc.yaml
+  - agregarr
   - prowlarr
   - sonarr
   - radarr
