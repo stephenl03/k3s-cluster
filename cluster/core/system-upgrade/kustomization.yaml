@@ -6,6 +6,7 @@ resources:
 images:
   - name: rancher/system-upgrade-controller
     newTag: v0.19.2
+    digest: sha256:34fa058fe453da2e1d6cf9052d2961976d5c7294921f8a6a6fb75098a27b0e89
 patches:
   - target:
       kind: ClusterRoleBinding
