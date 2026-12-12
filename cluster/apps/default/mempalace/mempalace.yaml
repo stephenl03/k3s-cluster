@@ -47,41 +47,6 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        - name: install-mempalace
-          image: docker.io/library/python:3.12.11-slim-bookworm@sha256:519591d6871b7bc437060736b9f7456b8731f1499a57e22e6c285135ae657bf7  # yamllint disable-line rule:line-length
-          command:
-            - /bin/sh
-            - -c
-            - |
-              set -eu
-              python -m venv /opt/venv
-              /opt/venv/bin/pip install \
-                --disable-pip-version-check \
-                --no-cache-dir \
-                --requirement /requirements/requirements.txt
-          env:
-            - name: HOME
-              value: /tmp
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-          resources:
-            requests:
-              cpu: 100m
-              memory: 256Mi
-            limits:
-              memory: 1Gi
-          volumeMounts:
-            - name: python-environment
-              mountPath: /opt/venv
-            - name: python-dependencies
-              mountPath: /requirements
-              readOnly: true
-            - name: tmp
-              mountPath: /tmp
         - name: wait-for-qdrant
           image: docker.io/library/python:3.12.11-slim-bookworm@sha256:519591d6871b7bc437060736b9f7456b8731f1499a57e22e6c285135ae657bf7  # yamllint disable-line rule:line-length
           command:
@@ -128,9 +93,10 @@ spec:
               memory: 64Mi
       containers:
         - name: mempalace
-          image: docker.io/library/python:3.12.11-slim-bookworm@sha256:519591d6871b7bc437060736b9f7456b8731f1499a57e22e6c285135ae657bf7  # yamllint disable-line rule:line-length
+          # Use the packaged MCP server directly with the existing HTTP and Qdrant flags.
+          image: ghcr.io/mempalace/mempalace:3.5.0@sha256:366a9c79e7d2d1a8a48e25055e7140e617f2b4a732c911acdd6bede0087afbb9
           command:
-            - /opt/venv/bin/mempalace-mcp
+            - /app/.venv/bin/mempalace-mcp
           args:
             - --transport
             - http
@@ -209,20 +175,12 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
-            - name: python-environment
-              mountPath: /opt/venv
-              readOnly: true
             - name: tmp
               mountPath: /tmp
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: mempalace-data
-        - name: python-environment
-          emptyDir: {}
-        - name: python-dependencies
-          configMap:
-            name: mempalace-python-dependencies
         - name: tmp
           emptyDir: {}
 ---
