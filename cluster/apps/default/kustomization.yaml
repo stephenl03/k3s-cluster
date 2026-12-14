@@ -11,3 +11,4 @@ resources:
   - open-webui
   - searxng
   - hermes-browser
+  - fedora-repo-sync

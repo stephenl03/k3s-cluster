@@ -1,0 +1,50 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: fedora-repo-sync
+  namespace: default
+spec:
+  schedule: "0 0 * * 0"
+  timeZone: America/Chicago
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: fedora-repo-sync
+              image: ghcr.io/stephenl03/fedora-repo-sync:v0.3.0@sha256:832ed736c00ebf5125c0f5e0da7a51c66d0c3d0b6b888840e63ced336031e2e0
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              env:
+                - name: PREVIOUS_RELEASES
+                  value: "2"
+                - name: PINNED_RELEASES
+                  value: "34,42"
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+              volumeMounts:
+                - name: mirror
+                  mountPath: /mnt/storage-x/repo_mirror/fedora
+                  subPath: fedora
+          volumes:
+            - name: mirror
+              nfs:
+                server: 172.16.10.145
+                path: /mnt/storage-x/repo_mirror
