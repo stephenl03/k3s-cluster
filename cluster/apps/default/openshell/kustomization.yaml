@@ -7,6 +7,7 @@ resources:
   - helm-release.yaml
   - network-policy.yaml
   - lan-access.yaml
+  - hermes-webapp.yaml
   - policy-sync.yaml
 configMapGenerator:
   - name: openshell-policies

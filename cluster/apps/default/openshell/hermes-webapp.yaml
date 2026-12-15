@@ -1,0 +1,76 @@
+---
+# Hermes Webapp (browser-hosted Desktop) from the `hermes` sandbox, LAN only.
+#   browser --TLS (LE)--> Traefik [lan-only, Host rewrite] --HTTP/1.1--> openshell:8080
+#   --> gateway service routing --> supervisor --> 127.0.0.1:9120 in the sandbox
+# The sandbox side is `openshell service expose hermes 9120 webapp` plus
+# webapp.{enabled,host: 127.0.0.1,port: 9120,public_url} in Hermes's config.yaml
+# (openshell-containers images/hermes/README.md "Webapp"). Hermes's password
+# sign-in is the auth boundary; the gateway does not authenticate service traffic.
+# Workload pods only accept the supervisor (NetworkPolicy), so the pod itself
+# cannot be a backend.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: lan-only
+spec:
+  ipAllowList:
+    sourceRange:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+---
+# The gateway picks the sandbox service from the Host header. Traefik still sends
+# X-Forwarded-Host: hermes.k8s.<domain>, which Hermes uses for its own URLs.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: hermes-webapp-host
+spec:
+  headers:
+    customRequestHeaders:
+      Host: default--hermes--webapp.openshell.localhost
+---
+# Plain HTTP/1.1 Service for the gateway: the chart's Service declares
+# appProtocol grpc and openshell-h2c forces h2c; WebSocket upgrades need HTTP/1.1.
+apiVersion: v1
+kind: Service
+metadata:
+  name: openshell-http
+  annotations:
+    traefik.ingress.kubernetes.io/service.serversscheme: http
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: openshell
+    app.kubernetes.io/instance: openshell
+  ports:
+    - name: http
+      port: 8080
+      targetPort: grpc
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hermes-webapp
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: openshell-lan-only@kubernetescrd,openshell-hermes-webapp-host@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: &host "hermes.k8s.${SECRET_DOMAIN}"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: openshell-http
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - *host
+      secretName: hermes-webapp-tls

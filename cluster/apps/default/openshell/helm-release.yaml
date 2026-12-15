@@ -60,6 +60,14 @@ spec:
     gatewayConfig:
       openshell:
         version: 2
+      # Gateway-mediated sandbox service URLs (`openshell service expose`), off by
+      # default in the chart. Requests are routed by Host header
+      # (<workspace>--<sandbox>--<service>.openshell.localhost, the built-in base
+      # domain); hermes-webapp.yaml is the only route that sends such traffic here.
+      # Service requests are not gateway-authenticated (enable_gateway_service_auth
+      # stays false): the sandbox app must do its own auth.
+      openshell.gateway:
+        enable_gateway_service_routing: true
       openshell.gateway.auth:
         allow_unauthenticated_users: true
     resources:
