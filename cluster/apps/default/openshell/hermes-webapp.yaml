@@ -49,6 +49,21 @@ spec:
       targetPort: grpc
       protocol: TCP
 ---
+# HTTP/1.1 only for this host (TLS options bind per SNI host). The gateway opens one
+# supervisor relay per upstream connection and caps pending relays at 32 per sandbox
+# (MAX_PENDING_RELAYS_PER_SANDBOX, hard-coded in OpenShell 0.1.10). Over HTTP/2 the
+# Webapp's first load fires ~150 module requests at once; the excess got 502 ("per-sandbox
+# relay limit reached") and the SPA showed "Hermes couldn't load". Over HTTP/1.1 a
+# browser keeps at most 6 connections per host, well under the cap.
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: http1-only
+spec:
+  minVersion: VersionTLS12
+  alpnProtocols:
+    - http/1.1
+---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -57,6 +72,8 @@ metadata:
     cert-manager.io/cluster-issuer: letsencrypt-production
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.middlewares: openshell-lan-only@kubernetescrd,openshell-hermes-webapp-host@kubernetescrd
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.tls.options: openshell-http1-only@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
