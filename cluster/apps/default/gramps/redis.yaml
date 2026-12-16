@@ -1,0 +1,91 @@
+---
+# Celery broker/result backend (db 0) and rate-limit storage (db 1) for Gramps
+# Web. Holds only queued tasks and counters, so nothing is persisted.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gramps-redis
+  labels:
+    app.kubernetes.io/name: gramps-redis
+    app.kubernetes.io/instance: gramps
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gramps-redis
+      app.kubernetes.io/instance: gramps
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gramps-redis
+        app.kubernetes.io/instance: gramps
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # valkey user/group baked into the alpine image.
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: valkey
+          image: docker.io/valkey/valkey:8.1.13-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f  # yamllint disable-line rule:line-length
+          args:
+            - --save
+            - ""
+            - --appendonly
+            - "no"
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gramps-redis
+  labels:
+    app.kubernetes.io/name: gramps-redis
+    app.kubernetes.io/instance: gramps
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: gramps-redis
+    app.kubernetes.io/instance: gramps
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+      protocol: TCP

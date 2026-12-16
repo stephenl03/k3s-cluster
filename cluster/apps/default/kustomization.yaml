@@ -12,3 +12,4 @@ resources:
   - searxng
   - hermes-browser
   - fedora-repo-sync
+  - gramps
