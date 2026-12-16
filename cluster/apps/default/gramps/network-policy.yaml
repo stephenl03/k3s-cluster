@@ -1,0 +1,45 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: traefik-to-gramps
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gramps
+      app.kubernetes.io/instance: gramps
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+              app.kubernetes.io/instance: traefik-kube-system
+      ports:
+        - port: 5000
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gramps-to-redis
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gramps-redis
+      app.kubernetes.io/instance: gramps
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gramps
+              app.kubernetes.io/instance: gramps
+      ports:
+        - port: 6379
+          protocol: TCP
