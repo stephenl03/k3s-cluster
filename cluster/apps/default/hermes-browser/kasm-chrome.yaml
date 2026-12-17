@@ -1,9 +1,8 @@
 ---
-# Persistent Kasm Chrome (signed-in sessions) that Hermes drives over CDP. Chrome binds CDP to 127.0.0.1:9222
-# only; the socat sidecar exposes it on :9223 for the kasm-chrome-cdp Service.
-# The Service clusterIP is pinned because Chrome rejects /json/version when
-# the Host header is a DNS name (IP or localhost only), so Hermes uses
-# BROWSER_CDP_URL=http://10.43.200.10:9222.
+# Persistent Kasm Chrome (signed-in sessions) that Hermes drives over CDP. Chrome binds CDP to
+# 127.0.0.1:9222 only; the cdp-proxy sidecar serves it with TLS on :9223 for
+# the kasm-chrome-cdp Service (cert from cdp-tls.yaml). The Service clusterIP is
+# pinned so clients can dial a stable IP: BROWSER_CDP_URL=wss://10.43.200.10:9222
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -63,12 +62,29 @@ spec:
               mountPath: /etc/kasmvnc/kasmvnc.yaml
               subPath: kasmvnc.yaml
               readOnly: true
-        - name: cdp-forward
-          image: alpine/socat:1.8.1.3@sha256:c95c67c1b4860a195bb2ea1351cb8388e1ec1bf4636633ccac7e0d19661ed5fe
-          args: ["TCP-LISTEN:9223,fork,reuseaddr", "TCP:127.0.0.1:9222"]
+        # TLS front end for CDP (cdp-proxy.conf): wss/https on :9223 to Chrome's
+        # plain 127.0.0.1:9222. The loop reloads nginx daily to pick up a
+        # renewed certificate without restarting Chrome.
+        - name: cdp-proxy
+          # yamllint disable-line rule:line-length
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              trap 'kill -QUIT "$pid"; wait "$pid"; exit 0' TERM INT
+              nginx -c /etc/nginx-cdp/nginx.conf &
+              pid=$!
+              while kill -0 "$pid" 2>/dev/null; do
+                sleep 86400 & wait $!
+                nginx -c /etc/nginx-cdp/nginx.conf -s reload
+              done
           ports:
             - name: cdp
               containerPort: 9223
+          livenessProbe:
+            tcpSocket:
+              port: cdp
+            periodSeconds: 30
           resources:
             requests:
               cpu: 10m
@@ -76,12 +92,21 @@ spec:
             limits:
               memory: 64Mi
           securityContext:
-            runAsUser: 65534
+            runAsUser: 101
             runAsNonRoot: true
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          volumeMounts:
+            - name: cdp-proxy-config
+              mountPath: /etc/nginx-cdp
+              readOnly: true
+            - name: cdp-tls
+              mountPath: /tls
+              readOnly: true
+            - name: cdp-proxy-tmp
+              mountPath: /tmp
       volumes:
         - name: dshm
           emptyDir:
@@ -90,6 +115,16 @@ spec:
         - name: kasmvnc-config
           configMap:
             name: kasmvnc-config
+        - name: cdp-proxy-config
+          configMap:
+            name: cdp-proxy-config
+        - name: cdp-tls
+          secret:
+            secretName: kasm-chrome-cdp-tls
+            defaultMode: 0440
+        - name: cdp-proxy-tmp
+          emptyDir:
+            sizeLimit: 64Mi
         - name: profile
           persistentVolumeClaim:
             claimName: kasm-chrome-profile

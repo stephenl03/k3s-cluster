@@ -1,0 +1,92 @@
+---
+# Private CA for the CDP endpoints (kasm-chrome-cdp, kasm-chrome-temp-cdp),
+# scoped to this namespace. Same pattern as openshell/lan-access.yaml.
+# Clients (Hermes) trust ca.crt from the hermes-browser-cdp-ca Secret.
+# Rotate: delete the hermes-browser-cdp-ca Secret (cert-manager reissues the
+# CA, then reissue the leaves with `cmctl renew`), and re-copy ca.crt to the
+# clients. Leaves renew by themselves; the cdp-proxy sidecar reloads nginx
+# daily, so a renewed leaf is served within a day without a pod restart.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: hermes-browser-cdp-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: hermes-browser-cdp-ca
+spec:
+  isCA: true
+  commonName: hermes-browser-cdp-ca
+  secretName: hermes-browser-cdp-ca
+  duration: 87600h # 10y
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: hermes-browser-cdp-selfsigned
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: hermes-browser-cdp-ca
+spec:
+  ca:
+    secretName: hermes-browser-cdp-ca
+---
+# IP SAN: Hermes dials the pinned Service clusterIP (kasm-chrome.yaml).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kasm-chrome-cdp-tls
+spec:
+  secretName: kasm-chrome-cdp-tls
+  duration: 8760h # 1y
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - server auth
+    - digital signature
+  dnsNames:
+    - kasm-chrome-cdp
+    - kasm-chrome-cdp.hermes-browser.svc
+    - kasm-chrome-cdp.hermes-browser.svc.cluster.local
+  ipAddresses:
+    - 10.43.200.10
+  issuerRef:
+    name: hermes-browser-cdp-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kasm-chrome-temp-cdp-tls
+spec:
+  secretName: kasm-chrome-temp-cdp-tls
+  duration: 8760h # 1y
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - server auth
+    - digital signature
+  dnsNames:
+    - kasm-chrome-temp-cdp
+    - kasm-chrome-temp-cdp.hermes-browser.svc
+    - kasm-chrome-temp-cdp.hermes-browser.svc.cluster.local
+  ipAddresses:
+    - 10.43.200.11
+  issuerRef:
+    name: hermes-browser-cdp-ca
+    kind: Issuer
+    group: cert-manager.io
