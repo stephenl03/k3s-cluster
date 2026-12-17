@@ -5,6 +5,7 @@ namespace: hermes-browser
 resources:
   - namespace.yaml
   - external-secrets.yaml
+  - cdp-tls.yaml
   - kasm-chrome.yaml
   - kasm-chrome-temp.yaml
   - ingress.yaml
@@ -13,3 +14,10 @@ configMapGenerator:
   - name: kasmvnc-config
     files:
       - kasmvnc.yaml
+  - name: cdp-proxy-config
+    files:
+      - nginx.conf=cdp-proxy.conf
+    options:
+      annotations:
+        # nginx variables; never let Flux envsubst touch them.
+        kustomize.toolkit.fluxcd.io/substitute: disabled
