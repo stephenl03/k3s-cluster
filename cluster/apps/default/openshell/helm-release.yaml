@@ -70,6 +70,11 @@ spec:
         enable_gateway_service_routing: true
       openshell.gateway.auth:
         allow_unauthenticated_users: true
+    # Extra destination CA bundle for the supervisors' TLS-terminating egress
+    # proxy (destination-ca.yaml): private CAs such as the Kasm Chrome CDP one.
+    supervisor:
+      network:
+        additionalCaConfigMapName: openshell-destination-ca
     resources:
       requests:
         cpu: 250m

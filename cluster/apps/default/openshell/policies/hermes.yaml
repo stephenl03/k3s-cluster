@@ -80,10 +80,13 @@ network_policies:
       - { path: /opt/uv-python/** }
 
   # Kasm Chrome browsers on k3s (namespace hermes-browser), driven over CDP.
-  # Plain L4: CDP is a WebSocket. Pinned Service clusterIPs (Chrome rejects
-  # DNS Host headers). kasm-chrome keeps logins; kasm-chrome-temp is wiped on
-  # restart and is Hermes's default (BROWSER_CDP_URL). Hermes also needs
-  # browser.allow_private_urls: true, because OpenShell DNS returns 198.18.x.x.
+  # L4 rule, but the endpoints speak TLS (wss/https, private CA
+  # hermes-browser-cdp-ca): the proxy terminates it and verifies the
+  # destination against openshell-destination-ca (destination-ca.yaml).
+  # Pinned Service clusterIPs. kasm-chrome keeps logins and is Hermes's
+  # default (BROWSER_CDP_URL=wss://10.43.200.10:9222); kasm-chrome-temp is
+  # wiped on restart. Hermes also needs browser.allow_private_urls: true,
+  # because OpenShell DNS returns 198.18.x.x.
   hermes_browser:
     name: hermes_browser
     endpoints:
