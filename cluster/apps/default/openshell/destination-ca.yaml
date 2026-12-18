@@ -1,0 +1,31 @@
+---
+# Extra destination CAs for OpenShell sandbox supervisors (Helm value
+# supervisor.network.additionalCaConfigMapName). The supervisor's egress
+# proxy terminates TLS (even on plain L4 policy rules) and re-encrypts to the
+# destination, verifying it against Mozilla roots plus this bundle; it also
+# lands in each sandbox's combined CA bundle (SSL_CERT_FILE). Applies to
+# sandboxes started after a change (stop/start), not running ones.
+#
+# ca.crt: public cert of the hermes-browser-cdp-ca Issuer
+# (hermes-browser/cdp-tls.yaml), which signs the Kasm Chrome CDP endpoints
+# Hermes reaches over wss://. If that CA is re-issued, replace this PEM:
+#   kubectl -n hermes-browser get secret hermes-browser-cdp-ca \
+#     -o jsonpath='{.data.ca\.crt}' | base64 -d
+# then restart the sandboxes that need it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshell-destination-ca
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBhDCCASqgAwIBAgIURjS4qXwenGyXR785cuBQLq1Cni4wCgYIKoZIzj0EAwIw
+    IDEeMBwGA1UEAxMVaGVybWVzLWJyb3dzZXItY2RwLWNhMB4XDTI2MTIxNzIzNTgx
+    OVoXDTM2MTIxNDIzNTgxOVowIDEeMBwGA1UEAxMVaGVybWVzLWJyb3dzZXItY2Rw
+    LWNhMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzK+M7FFyxoBGofk1D2L47Rti
+    oZCUxexSgJFK5s8X1bO4DutfeEvrVVMlh6E0W7TuKJG7ri/bwLyiADr38hAaQKNC
+    MEAwDgYDVR0PAQH/BAQDAgKkMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFOeN
+    jSfcJP+orCjazCdyQg8CUZ3OMAoGCCqGSM49BAMCA0gAMEUCIQCKOF9jZoQ2r5BU
+    jB2JbOivVzO3PBbvrAK6JqqNPNPA7QIgXazhp807Lpo0eSzBRHOyO/juyBTZLb6b
+    gUJcNUbU4YQ=
+    -----END CERTIFICATE-----
