@@ -22,6 +22,32 @@ spec:
     spec:
       securityContext:
         fsGroup: 1000
+      # Chrome's Singleton* links in the profile name the old pod's hostname.
+      # After a pod restart Chrome sees them, decides the profile is "in use on
+      # another computer", shows a dialog and never opens the CDP port. RWO +
+      # Recreate means no other Chrome can hold this profile, so drop them.
+      initContainers:
+        - name: clear-profile-lock
+          image: kasmweb/chrome:1.19.0-rolling-weekly@sha256:edb52a5b423e91e35901aad370815b07160a63177fc267e820cbec56492b61b3
+          command: ["/bin/sh", "-c"]
+          args:
+            - rm -fv /profile/SingletonLock /profile/SingletonCookie /profile/SingletonSocket
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            runAsUser: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: profile
+              mountPath: /profile
       containers:
         - name: chrome
           image: kasmweb/chrome:1.19.0-rolling-weekly@sha256:edb52a5b423e91e35901aad370815b07160a63177fc267e820cbec56492b61b3
