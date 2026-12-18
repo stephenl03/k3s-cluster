@@ -179,3 +179,41 @@ network_policies:
       - { path: /opt/hermes/.venv/** }
       - { path: /opt/uv-python/** }
       - { path: /sandbox/.venv/** }
+
+  # OpenAI Codex CLI (codex-cli, /usr/local/bin/codex -> /opt/codex/bin/codex).
+  # ChatGPT-plan auth: inference goes to chatgpt.com/backend-api/codex
+  # (SSE-streamed responses), OAuth token exchange to auth.openai.com;
+  # api.openai.com covers API-key mode (/v1/responses). With the gateway-
+  # managed `codex` provider attached, the launcher writes placeholder
+  # CODEX_AUTH_* tokens into ~/.codex/auth.json and the proxy swaps in the
+  # real access token on egress. Hosts were taken from the codex binary's
+  # own URL table; doc/error-link hosts (developers.openai.com,
+  # help.openai.com, ...) are not needed at runtime.
+  openai_codex:
+    name: openai-codex
+    endpoints:
+      - host: chatgpt.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: POST, path: "/**" }
+      - host: auth.openai.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: POST, path: "/**" }
+          - allow: { method: DELETE, path: "/**" }
+      - host: api.openai.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: POST, path: "/**" }
+    binaries:
+      - { path: /usr/local/bin/codex }
+      - { path: /opt/codex/bin/codex }
