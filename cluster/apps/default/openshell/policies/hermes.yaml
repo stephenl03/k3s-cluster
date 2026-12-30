@@ -126,6 +126,20 @@ network_policies:
       - { path: /usr/bin/ssh }
       - { path: /usr/bin/rsync }
 
+  # SSH to the Mac Studio (studio-01.lazy.sh, user stephen) for remote
+  # administration. Key in /sandbox/.ssh/macstudio_ed25519, host alias
+  # "macstudio" in /sandbox/.ssh/config. rsync/scp spawn ssh, so all listed.
+  mac_studio_ssh:
+    name: mac_studio_ssh
+    endpoints:
+      - host: '172.16.10.56'
+        port: 22
+        allowed_ips: ['172.16.10.56/32']
+    binaries:
+      - { path: /usr/bin/ssh }
+      - { path: /usr/bin/rsync }
+      - { path: /usr/bin/scp }
+
   github_git:
     name: github-git
     endpoints:
