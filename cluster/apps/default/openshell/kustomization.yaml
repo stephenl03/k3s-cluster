@@ -9,6 +9,7 @@ resources:
   - lan-access.yaml
   - destination-ca.yaml
   - hermes-webapp.yaml
+  - hermes-a2a.yaml
   - policy-sync.yaml
 configMapGenerator:
   - name: openshell-policies
