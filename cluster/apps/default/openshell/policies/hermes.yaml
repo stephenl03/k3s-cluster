@@ -140,6 +140,21 @@ network_policies:
       - { path: /usr/bin/rsync }
       - { path: /usr/bin/scp }
 
+  # SSH to the new Mac mini (mini-02.lazy.sh, 172.16.10.100, user stephen)
+  # for remote administration. Key in /sandbox/.ssh/macmini_ed25519, host
+  # alias "macmini" in /sandbox/.ssh/config. rsync/scp spawn ssh, so all
+  # listed.
+  mac_mini_ssh:
+    name: mac_mini_ssh
+    endpoints:
+      - host: '172.16.10.100'
+        port: 22
+        allowed_ips: ['172.16.10.100/32']
+    binaries:
+      - { path: /usr/bin/ssh }
+      - { path: /usr/bin/rsync }
+      - { path: /usr/bin/scp }
+
   github_git:
     name: github-git
     endpoints:
