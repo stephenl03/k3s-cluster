@@ -29,4 +29,4 @@ spec:
         INHERITED_ANNOTATIONS: kyverno.io/ignore
     image:
       repository: ghcr.io/cloudnative-pg/cloudnative-pg-testing
-      tag: main
+      tag: main@sha256:910dce8806ba81e48de1486b67c94eb7158b03b40351178ea2ad9dae7bf51b30
